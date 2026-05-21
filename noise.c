@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <unistd.h>
 
 #include "noise.h"
 
@@ -26,5 +27,10 @@ double get_current_frame() {
 }
 
 void modify_volume(float param) {
-    volume += param;
+    if (volume + param > 1 || volume + param < 0) return;
+
+    for (int i = 0; i < 5; ++i) {
+        volume += param / 5;
+        usleep(40000);
+    }
 }
