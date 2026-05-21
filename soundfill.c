@@ -7,8 +7,7 @@
 #include <portaudio.h>
 #include <ncurses.h>
 
-#define SAMPLE_RATE 44100
-#define FRAMES_PER_BUFFER 256
+#include "noise.h"
 
 void terminate(int _) {
     endwin();
@@ -25,8 +24,8 @@ static int callback(const void *inputBuffer, void *outputBuffer,
     float *buf = (float*)outputBuffer;
     
     for (size_t i = 0; i < framesPerBuffer; ++i) {
-        *buf++ = (((double)rand() / (double)RAND_MAX) * 2.0 - 1.0) * 0.2;
-        *buf++ = (((double)rand() / (double)RAND_MAX) * 2.0 - 1.0) * 0.2;
+        *buf++ = get_current_frame();
+        *buf++ = get_current_frame();
     }
 
     return paContinue;
@@ -78,9 +77,18 @@ int main(void) {
     bool quit = false;
     while (!quit) {
         switch (getch()) {
-        case 'q':
-            quit = true;
-            break;
+            case 'q':
+                quit = true;
+                break;
+            
+            case '+':
+                modify_volume(0.1);
+                break;
+
+            case '-':
+                modify_volume(-0.1);
+                break;
+
         }
     }
 

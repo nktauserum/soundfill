@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -pedantic 
 LIBS = -lrt -lasound -ljack -lpthread -lportaudio -lncurses
-SRC = soundfill.c
+SRC = soundfill.c noise.c
 OBJ = $(SRC:.c=.o)
 TARGET = soundfill
 
@@ -11,7 +11,7 @@ $(TARGET): $(OBJ)
 	$(CC) $(LIBS) -o $@ $^
 
 %.o: %.c
-	$(CC) $(CFLAGS) $(LIBS) -c $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
 run: all
 	./$(TARGET)
