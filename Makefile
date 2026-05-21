@@ -1,6 +1,6 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -pedantic 
-LIBS = -lrt -lasound -ljack -lpthread -lportaudio
+LIBS = -lrt -lasound -ljack -lpthread -lportaudio -lncurses
 SRC = soundfill.c
 OBJ = $(SRC:.c=.o)
 TARGET = soundfill

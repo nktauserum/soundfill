@@ -5,11 +5,13 @@
 #include <time.h>
 
 #include <portaudio.h>
+#include <ncurses.h>
 
 #define SAMPLE_RATE 44100
 #define FRAMES_PER_BUFFER 256
 
 void terminate(int _) {
+    endwin();
     printf("\nStopping...");
     exit(0);
 }
@@ -31,6 +33,7 @@ static int callback(const void *inputBuffer, void *outputBuffer,
 }
 
 int main(void) {
+    // set up the audio parameters, srand, etc
     signal(SIGINT, terminate);
     srand(time(NULL));
 
@@ -66,8 +69,20 @@ int main(void) {
         return 1;
     }
 
+    // init the ncurses window
+    initscr();
+    noecho();
+    curs_set(0);
+    timeout(50);
+
     bool quit = false;
-    while (!quit) {}
+    while (!quit) {
+        switch (getch()) {
+        case 'q':
+            quit = true;
+            break;
+        }
+    }
 
     terminate(0);
     return 0;
