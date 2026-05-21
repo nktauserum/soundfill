@@ -23,8 +23,8 @@ static int callback(const void *inputBuffer, void *outputBuffer,
     float *buf = (float*)outputBuffer;
     
     for (size_t i = 0; i < framesPerBuffer; ++i) {
-        *buf++ = ((double)rand() / (double)RAND_MAX) * 2.0 - 1.0 / 300;
-        *buf++ = ((double)rand() / (double)RAND_MAX) * 2.0 - 1.0 / 300;
+        *buf++ = (((double)rand() / (double)RAND_MAX) * 2.0 - 1.0) * 0.2;
+        *buf++ = (((double)rand() / (double)RAND_MAX) * 2.0 - 1.0) * 0.2;
     }
 
     return paContinue;
