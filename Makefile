@@ -1,9 +1,9 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -pedantic 
 LIBS = -lrt -lasound -ljack -lpthread -lportaudio
-SRC = noise.c
+SRC = soundfill.c
 OBJ = $(SRC:.c=.o)
-TARGET = noise
+TARGET = soundfill
 
 all: $(TARGET)
 
