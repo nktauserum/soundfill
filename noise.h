@@ -6,4 +6,6 @@
 
 void modify_volume(float);
 double get_frame();
+float get_volume();
+
 #endif // NOISE_H

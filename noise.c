@@ -1,13 +1,15 @@
 #include <stdlib.h>
 #include <unistd.h>
+#include <stdatomic.h>
 
 #include "noise.h"
 
-static float volume = .2f;
+
+_Atomic float volume = .2f;
 static float modifier = 0;
 
 double white_noise() {
-    return (((double)rand() / (double)RAND_MAX) * 2.0 - 1.0) * volume;
+    return (((double)rand() / (double)RAND_MAX) * 2.0 - 1.0) * atomic_load(&volume);
 }
 
 // actually brown noise
@@ -20,7 +22,12 @@ void modify_volume(float param) {
     if (volume + param > 1 || volume + param < 0) return;
 
     for (int i = 0; i < 5; ++i) {
-        volume += param / 5;
+        float t = param / 5;
+        atomic_store(&volume, atomic_load(&volume) + t);
         usleep(40000);
     }
+}
+
+float get_volume() {
+    return atomic_load(&volume);
 }

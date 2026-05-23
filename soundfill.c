@@ -76,6 +76,14 @@ int main(void) {
 
     bool quit = false;
     while (!quit) {
+        char buffer[20]; 
+        snprintf(buffer, sizeof(buffer), "%f", get_volume());
+        move(1, 1);
+        addstr("Volume: ");
+        addstr(buffer);
+
+        refresh();
+
         switch (getch()) {
             case 'q':
                 quit = true;
