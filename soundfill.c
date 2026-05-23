@@ -24,8 +24,8 @@ static int callback(const void *inputBuffer, void *outputBuffer,
     float *buf = (float*)outputBuffer;
     
     for (size_t i = 0; i < framesPerBuffer; ++i) {
-        *buf++ = get_current_frame();
-        *buf++ = get_current_frame();
+        *buf++ = get_frame();
+        *buf++ = get_frame();
     }
 
     return paContinue;
