@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <stdatomic.h>
+#include <math.h>
 
 #include "noise.h"
 
@@ -19,12 +20,18 @@ double get_frame() {
 }
 
 void modify_volume(float param) {
-    if (volume + param > 1 || volume + param < 0) return;
+    float target = volume + param;
+    if (target > 1 || target < 0) return;
 
-    for (int i = 0; i < 5; ++i) {
-        float t = param / 5;
-        atomic_store(&volume, atomic_load(&volume) + t);
-        usleep(40000);
+    float tau = 0.05f;
+    float delay_ms = 10.0f;
+    float dt = 1.0f / 100.0f;
+    float alpha = 1 - exp(-dt / tau);
+
+    for (int i = 0; i < 10; ++i) {
+        float vol = atomic_load(&volume);
+        float new_vol = vol + alpha * (target - vol);
+        atomic_store(&volume, new_vol);
     }
 }
 
