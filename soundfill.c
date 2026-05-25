@@ -2,6 +2,9 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <stdatomic.h>
+#include <string.h>
+#include <stdint.h>
 #include <time.h>
 
 #include <portaudio.h>
@@ -15,6 +18,22 @@ void terminate(int _) {
     exit(0);
 }
 
+_Atomic uint32_t volume = 0;
+
+float get_volume() {
+    uint32_t t = atomic_load(&volume);
+    float f = 0.0f;
+    memcpy(&f, &t, sizeof(float));
+    return f;
+}
+
+void mod_volume(float mod) {
+    float f = get_volume() + mod;
+    uint32_t t = 0;
+    memcpy(&t, &f, sizeof(float));
+    atomic_store(&volume, t);
+}
+
 static int callback(const void *inputBuffer, void *outputBuffer,
                            unsigned long framesPerBuffer,
                            const PaStreamCallbackTimeInfo* timeInfo,
@@ -24,8 +43,8 @@ static int callback(const void *inputBuffer, void *outputBuffer,
     float *buf = (float*)outputBuffer;
     
     for (size_t i = 0; i < framesPerBuffer; ++i) {
-        *buf++ = get_frame();
-        *buf++ = get_frame();
+        *buf++ = get_frame() * get_volume();
+        *buf++ = get_frame() * get_volume();
     }
 
     return paContinue;
@@ -35,6 +54,8 @@ int main(void) {
     // set up the audio parameters, srand, etc
     signal(SIGINT, terminate);
     srand(time(NULL));
+    
+    mod_volume(0.2f);
 
     PaStream *stream = NULL;
     PaStreamParameters params;
@@ -90,11 +111,11 @@ int main(void) {
                 break;
             
             case '+':
-                modify_volume(0.1);
+                mod_volume(0.05);
                 break;
 
             case '-':
-                modify_volume(-0.1);
+                mod_volume(-0.05);
                 break;
 
         }
