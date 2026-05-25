@@ -97,6 +97,9 @@ int main(void) {
 
     bool quit = false;
     while (!quit) {
+        move(0, 0);
+        box(newscr, ACS_VLINE, ACS_HLINE);
+
         char buffer[20]; 
         snprintf(buffer, sizeof(buffer), "%f", get_volume());
         move(1, 1);
