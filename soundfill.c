@@ -8,15 +8,22 @@
 #include <time.h>
 
 #include <portaudio.h>
-
 #include "noise.h"
+
+static _Atomic uint32_t volume = 0;
+static PaStream *stream = NULL;
 
 void terminate(int _) {
     printf("\nStopping...");
+
+    PaError err = Pa_Terminate();
+    if( err != paNoError ) {
+        printf("error terminate pa: %s", Pa_GetErrorText(err));
+        exit(1);
+    }
+
     exit(0);
 }
-
-_Atomic uint32_t volume = 0;
 
 float get_volume() {
     uint32_t t = atomic_load(&volume);
@@ -41,8 +48,9 @@ static int callback(const void *inputBuffer, void *outputBuffer,
     float *buf = (float*)outputBuffer;
     
     for (size_t i = 0; i < framesPerBuffer; ++i) {
-        *buf++ = get_frame() * get_volume();
-        *buf++ = get_frame() * get_volume();
+        float frame = get_frame();
+        *buf++ = frame * get_volume();
+        *buf++ = frame * get_volume();
     }
 
     return paContinue;
@@ -55,7 +63,6 @@ int main(void) {
     
     mod_volume(0.2f);
 
-    PaStream *stream = NULL;
     PaStreamParameters params;
 
     PaError err = Pa_Initialize();
