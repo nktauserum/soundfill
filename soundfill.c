@@ -33,6 +33,9 @@ float get_volume() {
 
 void mod_volume(float mod) {
     float f = get_volume() + mod;
+    if (f < 0.0f) f = 0.0f;
+    if (f > 1.0f) f = 1.0f;
+
     atomic_store(&volume, f);
 }
 
