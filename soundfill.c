@@ -4,39 +4,36 @@
 #include <stdbool.h>
 #include <stdatomic.h>
 #include <string.h>
-#include <stdint.h>
 #include <time.h>
+#include <sys/select.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <poll.h>
+#include <unistd.h>
+#include <termios.h>
+#include <errno.h>
 
 #include <portaudio.h>
 #include "noise.h"
 
-static _Atomic uint32_t volume = 0;
+static struct termios original_tty;
+
+static _Atomic float volume = 0.2f;
 static PaStream *stream = NULL;
 
+static int shutdownfd[2];
+
 void terminate(int _) {
-    printf("\nStopping...");
-
-    PaError err = Pa_Terminate();
-    if( err != paNoError ) {
-        printf("error terminate pa: %s", Pa_GetErrorText(err));
-        exit(1);
-    }
-
-    exit(0);
+    write(shutdownfd[1], "x", 1);
 }
 
 float get_volume() {
-    uint32_t t = atomic_load(&volume);
-    float f = 0.0f;
-    memcpy(&f, &t, sizeof(float));
-    return f;
+    return atomic_load(&volume);
 }
 
 void mod_volume(float mod) {
     float f = get_volume() + mod;
-    uint32_t t = 0;
-    memcpy(&t, &f, sizeof(float));
-    atomic_store(&volume, t);
+    atomic_store(&volume, f);
 }
 
 static int callback(const void *inputBuffer, void *outputBuffer,
@@ -57,12 +54,20 @@ static int callback(const void *inputBuffer, void *outputBuffer,
 }
 
 int main(void) {
-    // set up the audio parameters, srand, etc
-    signal(SIGINT, terminate);
-    srand(time(NULL));
-    
-    mod_volume(0.2f);
+    // prepare SIGINT handler
+    struct sigaction sa;
+    sa.sa_handler = terminate;
+    sigemptyset(&sa.sa_mask); 
+    sa.sa_flags = SA_RESTART;
+    if (sigaction(SIGINT, &sa, NULL) == -1) {
+        perror("sigaction");
+        return 1;
+    }
 
+    // set up srand
+    srand(time(NULL));
+
+    // initialize portaudio
     PaStreamParameters params;
 
     PaError err = Pa_Initialize();
@@ -70,6 +75,7 @@ int main(void) {
         printf("error initalise pa: %s", Pa_GetErrorText(err));
         return 1;
     }
+
 
     params.hostApiSpecificStreamInfo = NULL;
     params.device = Pa_GetDefaultOutputDevice();
@@ -94,28 +100,81 @@ int main(void) {
         return 1;
     }
 
+    // initialize self-pipe for a shutdown
+    pipe(shutdownfd);
+    fcntl(shutdownfd[0], F_SETFL, O_NONBLOCK);
+
+    fd_set readfds;
+    int maxfd = shutdownfd[0]; // STDIN_FILENO equals 0, so shutdown fd always would be greater
+
+    // prepare TTY
+    tcgetattr(STDIN_FILENO, &original_tty);
+    struct termios current_tty = original_tty;
+    current_tty.c_lflag &= ~(ECHO | ICANON);
+    tcsetattr(STDIN_FILENO, TCSANOW, &current_tty);
+
+
+    // main loop
     bool quit = false;
     while (!quit) {
-        printf("\r%f", get_volume());
+        FD_ZERO(&readfds);
+        FD_SET(STDIN_FILENO, &readfds);
+        FD_SET(shutdownfd[0], &readfds);
 
-        fflush(stdout);
+        int res = select(maxfd+1, &readfds, NULL, NULL, NULL);
+        if (res == -1) {
+            if (errno == EINTR) continue;
+            perror("select");
+            return 1;
+        }
 
-        switch (getchar()) {
-            case 'q':
-                quit = true;
-                break;
+        if (FD_ISSET(shutdownfd[0], &readfds)) {
+            printf("\nShutdown...\n");
+
+            PaError err = Pa_StopStream(stream);
+            if(err != paNoError) {
+                printf("error stopping: %s", Pa_GetErrorText(err));
+                return 1;
+            }
+
+            err = Pa_CloseStream(stream);
+            if(err != paNoError) {
+                printf("error closing: %s", Pa_GetErrorText(err));
+                return 1;
+            }
             
+            err = Pa_Terminate();
+            if(err != paNoError) {
+                printf("error terminating: %s", Pa_GetErrorText(err));
+                return 1;
+            }
+
+            tcsetattr(STDIN_FILENO, TCSANOW, &original_tty);
+
+            quit = true;
+        }
+
+        if (FD_ISSET(STDIN_FILENO, &readfds)) {
+            char c;
+            ssize_t n = read(STDIN_FILENO, &c, 1);
+            
+            if (n != 1) continue;
+
+            switch (c) {
+            case 'q':
+                terminate(0);
+                break;
+
             case '+':
-                mod_volume(0.05);
+                mod_volume(0.05f);
                 break;
 
             case '-':
-                mod_volume(-0.05);
+                mod_volume(-0.05f);
                 break;
-
+            }
         }
     }
 
-    terminate(0);
     return 0;
 }
