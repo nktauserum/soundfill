@@ -8,12 +8,10 @@
 #include <time.h>
 
 #include <portaudio.h>
-#include <ncurses.h>
 
 #include "noise.h"
 
 void terminate(int _) {
-    endwin();
     printf("\nStopping...");
     exit(0);
 }
@@ -89,26 +87,13 @@ int main(void) {
         return 1;
     }
 
-    // init the ncurses window
-    initscr();
-    noecho();
-    curs_set(0);
-    timeout(50);
-
     bool quit = false;
     while (!quit) {
-        move(0, 0);
-        box(newscr, ACS_VLINE, ACS_HLINE);
+        printf("\r%f", get_volume());
 
-        char buffer[20]; 
-        snprintf(buffer, sizeof(buffer), "%f", get_volume());
-        move(1, 1);
-        addstr("Volume: ");
-        addstr(buffer);
+        fflush(stdout);
 
-        refresh();
-
-        switch (getch()) {
+        switch (getchar()) {
             case 'q':
                 quit = true;
                 break;
